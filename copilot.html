@@ -1,0 +1,640 @@
+﻿<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JobRadar AI — Copilot & Prep Hub</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            accent: {
+              400: 'var(--accent-400)',
+              500: 'var(--accent-500)',
+              600: 'var(--accent-600)'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --accent-400: #818cf8;
+      --accent-500: #6366f1;
+      --accent-600: #4f46e5;
+    }
+    html, body { font-family: 'Inter', system-ui, sans-serif; }
+    code, pre { font-family: 'JetBrains Mono', monospace; }
+    .dark body {
+      background-color: #090d16;
+      background-image: radial-gradient(ellipse 80% 45% at 50% -20%, color-mix(in srgb, var(--accent-500) 18%, transparent), transparent);
+      background-attachment: fixed;
+    }
+    .tab-btn.active {
+      background-color: color-mix(in srgb, var(--accent-500) 14%, transparent);
+      color: var(--accent-400);
+      border-color: color-mix(in srgb, var(--accent-500) 35%, transparent);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:text-slate-100 min-h-screen pb-20 md:pb-8">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Directory
+        </a>
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl flex items-center justify-center text-white shadow-sm" style="background: var(--accent-600)">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h1 class="text-sm font-bold leading-tight">JobRadar AI <span style="color: var(--accent-400)">Copilot</span></h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">JD Gap · Cover Letters · Bulk Ops · OA Vault</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Command Palette Trigger -->
+        <button id="openCmdBtn" class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100/70 dark:bg-slate-900 text-xs text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer">
+          <i data-lucide="search" class="w-3.5 h-3.5"></i> Command <kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px]">Ctrl K</kbd>
+        </button>
+
+        <!-- Theme Accent Switcher -->
+        <div class="flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900" title="Switch accent color">
+          <button data-accent="indigo" class="w-4 h-4 rounded-full bg-indigo-500 cursor-pointer ring-offset-1 ring-offset-slate-900 hover:scale-110 transition"></button>
+          <button data-accent="emerald" class="w-4 h-4 rounded-full bg-emerald-500 cursor-pointer ring-offset-1 ring-offset-slate-900 hover:scale-110 transition"></button>
+          <button data-accent="cyan" class="w-4 h-4 rounded-full bg-cyan-500 cursor-pointer ring-offset-1 ring-offset-slate-900 hover:scale-110 transition"></button>
+          <button data-accent="rose" class="w-4 h-4 rounded-full bg-rose-500 cursor-pointer ring-offset-1 ring-offset-slate-900 hover:scale-110 transition"></button>
+        </div>
+
+        <button id="themeToggle" class="p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" title="Toggle Dark/Light">
+          <i data-lucide="sun-moon" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop Tabs -->
+    <div class="max-w-7xl mx-auto px-4 pb-2.5 hidden md:flex items-center gap-2 overflow-x-auto">
+      <button data-tab="jd" class="tab-btn active px-3 py-1.5 rounded-lg border border-transparent text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"><i data-lucide="scan-search" class="w-3.5 h-3.5"></i> JD Gap Analyzer</button>
+      <button data-tab="cover" class="tab-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-semibold inline-flex items-center gap-1.5 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"><i data-lucide="mail" class="w-3.5 h-3.5"></i> Cover Letter &amp; Notes</button>
+      <button data-tab="bulk" class="tab-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-semibold inline-flex items-center gap-1.5 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"><i data-lucide="check-square" class="w-3.5 h-3.5"></i> Bulk Actions</button>
+      <button data-tab="vault" class="tab-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-semibold inline-flex items-center gap-1.5 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"><i data-lucide="book-open" class="w-3.5 h-3.5"></i> OA &amp; Exam Vault</button>
+      <button data-tab="fullstack" class="tab-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-semibold inline-flex items-center gap-1.5 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"><i data-lucide="server" class="w-3.5 h-3.5"></i> FastAPI &amp; Watcher Blueprint</button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- 1. JD VS RESUME GAP ANALYZER -->
+    <section id="panel-jd" class="tab-panel space-y-4">
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Job Description (JD) vs. Resume Gap Analyzer</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Upload a PDF/Word resume or paste text alongside any JD to uncover missing keywords and copyable bullet tweaks.</p>
+          </div>
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 text-xs font-semibold cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload PDF / DOCX / TXT
+            <input id="jdResumeFile" type="file" accept=".pdf,.docx,.txt,.md" class="hidden" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Your Resume Text</label>
+            <textarea id="jdResumeText" rows="8" placeholder="Paste your resume or click Upload PDF / DOCX / TXT above..." class="w-full p-3 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Target Job Description (JD)</label>
+            <textarea id="jdTargetText" rows="8" placeholder="Paste the full job description (e.g., Looking for Python, FastAPI, Docker, Kafka, TypeScript, Kubernetes, PostgreSQL, REST APIs, CI/CD)..." class="w-full p-3 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"></textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button id="analyzeGapBtn" class="px-4 py-2 rounded-lg text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer" style="background: var(--accent-600)">
+            <i data-lucide="sparkles" class="w-4 h-4"></i> Run Gap Analysis
+          </button>
+        </div>
+
+        <div id="gapResults" class="hidden space-y-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-slate-50 dark:bg-slate-950">
+              <p class="text-[11px] text-slate-500">Keyword Match Score</p>
+              <p id="gapScore" class="text-2xl font-extrabold mt-0.5" style="color: var(--accent-400)">0%</p>
+            </div>
+            <div class="rounded-xl border border-emerald-500/20 p-3 bg-emerald-500/5">
+              <p class="text-[11px] text-emerald-500 font-semibold">Matched Skills</p>
+              <div id="gapMatched" class="flex flex-wrap gap-1 mt-1.5"></div>
+            </div>
+            <div class="rounded-xl border border-rose-500/20 p-3 bg-rose-500/5">
+              <p class="text-[11px] text-rose-500 font-semibold">Missing from Resume</p>
+              <div id="gapMissing" class="flex flex-wrap gap-1 mt-1.5"></div>
+            </div>
+          </div>
+          <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Suggested Resume Bullet Tweaks</h3>
+              <button id="copyBulletsBtn" class="text-xs font-semibold hover:underline cursor-pointer" style="color: var(--accent-400)">Copy All</button>
+            </div>
+            <ul id="gapBullets" class="list-disc pl-5 text-xs space-y-1.5 text-slate-700 dark:text-slate-300"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. COVER LETTER & RECRUITER NOTE GENERATOR -->
+    <section id="panel-cover" class="tab-panel hidden space-y-4">
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-base font-bold">Cover Letter &amp; Recruiter Note Generator</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Generate a crisp 200-word cover letter or an under-1,000-character Internshala / LinkedIn Easy Apply note tailored to your projects.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div>
+            <label class="block text-slate-500 font-semibold mb-1">Company Name</label>
+            <input id="clCompany" value="Vercel" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
+          </div>
+          <div>
+            <label class="block text-slate-500 font-semibold mb-1">Target Role</label>
+            <input id="clRole" value="Software Engineering Intern" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
+          </div>
+          <div>
+            <label class="block text-slate-500 font-semibold mb-1">Key Stack in JD</label>
+            <input id="clStack" value="Python, Java, React, SQL, Docker" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button id="genCoverBtn" class="px-4 py-2 rounded-lg text-white text-xs font-semibold cursor-pointer" style="background: var(--accent-600)">Generate 200-Word Cover Letter</button>
+          <button id="genNoteBtn" class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer">Generate &lt;1,000-Char Apply Note</button>
+          <button id="copyClBtn" class="px-4 py-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-500 text-xs font-semibold cursor-pointer">Copy Output</button>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-[11px] text-slate-500 mb-1">
+            <span>Generated Draft</span>
+            <span id="clCharCount">0 chars · 0 words</span>
+          </div>
+          <textarea id="clOutput" rows="10" class="w-full p-3 text-xs leading-relaxed rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. BULK ACTIONS & MULTI-SELECT -->
+    <section id="panel-bulk" class="tab-panel hidden space-y-4">
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Bulk Actions &amp; Multi-Select Status Manager</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Filter by tier, select multiple companies, update statuses in one click (synced with <code>index.html</code>), or export selected rows to CSV.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="bulkMarkSaved" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Mark Saved</button>
+            <button id="bulkMarkApplied" class="px-3 py-1.5 rounded-lg text-white text-xs font-semibold cursor-pointer" style="background: var(--accent-600)">Mark Applied</button>
+            <button id="bulkExportCsv" class="px-3 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-500 text-xs font-semibold cursor-pointer">Export Selected CSV</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <select id="bulkTierSelect" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
+            <option value="All">All Tiers</option>
+            <option value="IT Services">IT Services</option>
+            <option value="Big Tech / FAANG+">Big Tech / FAANG+</option>
+            <option value="Fintech & Banking">Fintech &amp; Banking</option>
+            <option value="Indian E-Commerce & SaaS">Indian E-Commerce &amp; SaaS</option>
+            <option value="AI & Semiconductors">AI &amp; Semiconductors</option>
+            <option value="Remote-First">Remote-First</option>
+          </select>
+          <button id="bulkSelectVisible" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer">Select All Visible</button>
+          <button id="bulkClearSel" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer">Clear</button>
+          <span id="bulkSelCount" class="text-slate-400 ml-auto">0 selected</span>
+        </div>
+
+        <div id="bulkGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+
+    <!-- 4. OFFLINE OA & EXAM PREP VAULT -->
+    <section id="panel-vault" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 space-y-2">
+          <h3 class="text-sm font-bold flex items-center gap-2"><i data-lucide="git-branch" class="w-4 h-4 text-emerald-500"></i> Top DSA Patterns Cheat Sheet</h3>
+          <ul class="text-xs space-y-1.5 text-slate-600 dark:text-slate-300 list-disc pl-4">
+            <li><strong>Two Pointers / Sliding Window:</strong> Subarrays, longest substring without repeats, trapping rain water.</li>
+            <li><strong>Fast &amp; Slow Pointers:</strong> Cycle detection in linked lists, middle node.</li>
+            <li><strong>BFS / DFS &amp; Topological Sort:</strong> Shortest path in unweighted graph, course schedule, islands.</li>
+            <li><strong>Binary Search on Answer:</strong> Allocate books, Koko eating bananas, aggressive cows.</li>
+            <li><strong>Dynamic Programming:</strong> 0/1 Knapsack, LIS, LCS, Coin Change, House Robber.</li>
+            <li><strong>Heap / Priority Queue:</strong> Top K frequent elements, merge K sorted lists, median stream.</li>
+          </ul>
+        </div>
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 space-y-2">
+          <h3 class="text-sm font-bold flex items-center gap-2"><i data-lucide="database" class="w-4 h-4 text-indigo-400"></i> SQL Joins &amp; Indexing Quick Revision</h3>
+          <pre class="text-[11px] bg-slate-950 text-emerald-300 p-3 rounded-xl overflow-x-auto">INNER JOIN  -- matching rows in both tables
+LEFT JOIN   -- all left + matched right (NULL if none)
+RANK() OVER (PARTITION BY dept ORDER BY salary DESC)
+GROUP BY + HAVING  -- filter aggregated groups
+B-Tree Index       -- speeds up WHERE, JOIN, ORDER BY
+ACID: Atomicity, Consistency, Isolation, Durability</pre>
+        </div>
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 space-y-2">
+          <h3 class="text-sm font-bold flex items-center gap-2"><i data-lucide="cpu" class="w-4 h-4 text-cyan-400"></i> OS, CN &amp; OOPs Core Facts</h3>
+          <ul class="text-xs space-y-1.5 text-slate-600 dark:text-slate-300 list-disc pl-4">
+            <li><strong>Deadlock Conditions:</strong> Mutual Exclusion, Hold &amp; Wait, No Preemption, Circular Wait (prevent with lock ordering).</li>
+            <li><strong>Process vs Thread:</strong> Processes have separate memory; threads share heap/code within a process.</li>
+            <li><strong>TCP vs UDP:</strong> TCP is reliable/ordered (HTTP, SSH); UDP is faster/connectionless (DNS, streaming).</li>
+            <li><strong>4 OOP Pillars:</strong> Encapsulation, Abstraction, Inheritance, Polymorphism (overloading vs overriding).</li>
+          </ul>
+        </div>
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 space-y-2">
+          <h3 class="text-sm font-bold flex items-center gap-2"><i data-lucide="code-2" class="w-4 h-4 text-amber-400"></i> Python &amp; Java Interview Snippets</h3>
+          <pre class="text-[11px] bg-slate-950 text-sky-300 p-3 rounded-xl overflow-x-auto"># Python: Counter + sort by frequency
+from collections import Counter
+freq = Counter(nums)
+
+// Java: HashMap frequency count
+map.put(x, map.getOrDefault(x, 0) + 1);</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. FULL-STACK SYNC & WATCHER BLUEPRINT -->
+    <section id="panel-fullstack" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 space-y-2">
+          <h3 class="text-sm font-bold">FastAPI + PostgreSQL Sync Starter (<code>main.py</code>)</h3>
+          <p class="text-[11px] text-slate-500">Drop this behind JWT auth when you want your statuses, notes, and custom companies synced across laptop &amp; phone.</p>
+          <pre class="text-[11px] bg-slate-950 text-slate-200 p-3 rounded-xl overflow-x-auto">from fastapi import FastAPI, Depends
+from pydantic import BaseModel
+
+app = FastAPI(title="JobRadar AI Sync API")
+
+class StatusUpdate(BaseModel):
+    company_id: str
+    status: str  # Saved | Applied | OA / Test | Interviewing | Offer
+    notes: str = ""
+    resume_variant: str = "FullStack-React.pdf"
+
+@app.post("/api/v1/applications")
+async def upsert_application(payload: StatusUpdate):
+    # Save to PostgreSQL via SQLAlchemy / asyncpg
+    return {"ok": True, "data": payload.model_dump()}</pre>
+        </div>
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 space-y-2">
+          <h3 class="text-sm font-bold">Automated Career-Page Watcher (<code>.github/workflows/watch.yml</code>)</h3>
+          <p class="text-[11px] text-slate-500">Runs daily on GitHub Actions to fetch fresh Greenhouse/Lever/SimplifyJobs roles automatically.</p>
+          <pre class="text-[11px] bg-slate-950 text-emerald-300 p-3 rounded-xl overflow-x-auto">name: JobRadar Career Watcher
+on:
+  schedule:
+    - cron: "0 6 * * *"  # Runs daily at 11:30 AM IST
+  workflow_dispatch:
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: python scripts/watch_jobs.py
+      - run: |
+          git config user.name "jobradar-bot"
+          git commit -am "chore: update fresh openings" || true
+          git push</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl grid grid-cols-5 text-[10px] font-semibold">
+    <a href="index.html" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-500"><i data-lucide="layout-dashboard" class="w-4 h-4"></i>Directory</a>
+    <button data-tab="jd" class="mob-tab py-2.5 flex flex-col items-center gap-0.5" style="color: var(--accent-400)"><i data-lucide="scan-search" class="w-4 h-4"></i>JD Gap</button>
+    <button data-tab="cover" class="mob-tab py-2.5 flex flex-col items-center gap-0.5 text-slate-500"><i data-lucide="mail" class="w-4 h-4"></i>Cover</button>
+    <button data-tab="bulk" class="mob-tab py-2.5 flex flex-col items-center gap-0.5 text-slate-500"><i data-lucide="check-square" class="w-4 h-4"></i>Bulk</button>
+    <button data-tab="vault" class="mob-tab py-2.5 flex flex-col items-center gap-0.5 text-slate-500"><i data-lucide="book-open" class="w-4 h-4"></i>Vault</button>
+  </nav>
+
+  <!-- Command Palette (Ctrl + K) -->
+  <div id="cmdModal" class="fixed inset-0 z-50 hidden flex items-start justify-center pt-24 p-4 bg-slate-950/70 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
+      <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-200 dark:border-slate-800">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+        <input id="cmdInput" placeholder="Jump to tab, toggle dark mode, or open Directory..." class="w-full bg-transparent text-sm focus:outline-none" />
+        <kbd class="text-[10px] px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-700 text-slate-400">Esc</kbd>
+      </div>
+      <div id="cmdList" class="p-2 max-h-64 overflow-y-auto text-xs space-y-0.5"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-16 md:bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-lg"></div>
+
+  <script>
+    if (window.pdfjsLib?.GlobalWorkerOptions) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const ACCENTS = {
+      indigo: { 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5' },
+      emerald: { 400: '#34d399', 500: '#10b981', 600: '#059669' },
+      cyan: { 400: '#22d3ee', 500: '#06b6d4', 600: '#0891b2' },
+      rose: { 400: '#fb7185', 500: '#f43f5e', 600: '#e11d48' }
+    };
+
+    function applyAccent(name) {
+      const a = ACCENTS[name] || ACCENTS.indigo;
+      document.documentElement.style.setProperty('--accent-400', a[400]);
+      document.documentElement.style.setProperty('--accent-500', a[500]);
+      document.documentElement.style.setProperty('--accent-600', a[600]);
+      localStorage.setItem('jobradar_accent', name);
+    }
+    applyAccent(localStorage.getItem('jobradar_accent') || 'indigo');
+    document.querySelectorAll('[data-accent]').forEach(btn => btn.addEventListener('click', () => applyAccent(btn.dataset.accent)));
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    // Tab switching
+    function switchTab(id) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('panel-' + id)?.classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+      document.querySelectorAll('.mob-tab').forEach(b => b.style.color = b.dataset.tab === id ? 'var(--accent-400)' : '');
+      if (window.lucide) lucide.createIcons();
+    }
+    document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+    // Preload saved resume from index.html
+    const savedResume = localStorage.getItem('jobradar_saved_resume_v1') || '';
+    if (savedResume) document.getElementById('jdResumeText').value = savedResume;
+
+    // PDF / DOCX / TXT uploader
+    document.getElementById('jdResumeFile').addEventListener('change', async e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const name = f.name.toLowerCase();
+      try {
+        let text = '';
+        if (name.endsWith('.docx') && window.mammoth) {
+          const res = await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() });
+          text = res.value || '';
+        } else if (name.endsWith('.pdf') && window.pdfjsLib) {
+          const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const p = await pdf.getPage(i);
+            const c = await p.getTextContent();
+            text += c.items.map(x => x.str).join(' ') + '\n';
+          }
+        } else {
+          text = await f.text();
+        }
+        document.getElementById('jdResumeText').value = text.trim();
+        localStorage.setItem('jobradar_saved_resume_v1', text.trim());
+        showToast(`Loaded ${f.name}`);
+      } catch { showToast('Could not parse file.'); }
+    });
+
+    // 1. JD vs Resume Gap Analyzer
+    const TECH_DICT = ['python','java','javascript','typescript','react','next.js','node.js','express','fastapi','spring boot','sql','postgresql','mysql','mongodb','redis','docker','kubernetes','aws','gcp','azure','kafka','git','ci/cd','rest api','graphql','go','rust','c++','linux','pytorch','tensorflow','llm','rag','eslint','tailwind','pytest'];
+    document.getElementById('analyzeGapBtn').addEventListener('click', () => {
+      const res = document.getElementById('jdResumeText').value.toLowerCase();
+      const jd = document.getElementById('jdTargetText').value.toLowerCase();
+      if (!jd.trim()) return showToast('Paste a Job Description first.');
+      const jdSkills = TECH_DICT.filter(k => jd.includes(k));
+      const matched = jdSkills.filter(k => res.includes(k));
+      const missing = jdSkills.filter(k => !res.includes(k));
+      const score = jdSkills.length ? Math.round((matched.length / jdSkills.length) * 100) : 0;
+
+      document.getElementById('gapResults').classList.remove('hidden');
+      document.getElementById('gapScore').textContent = `${score}%`;
+      document.getElementById('gapMatched').innerHTML = matched.map(s => `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500 text-[10px] font-semibold">${s}</span>`).join('') || '<span class="text-[11px] text-slate-400">None yet</span>';
+      document.getElementById('gapMissing').innerHTML = missing.map(s => `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-500 text-[10px] font-semibold">${s}</span>`).join('') || '<span class="text-[11px] text-emerald-500">All JD skills matched!</span>';
+      document.getElementById('gapBullets').innerHTML = missing.slice(0, 4).map(s =>
+        `<li>Integrated <strong>${s.toUpperCase()}</strong> into production-ready backend/full-stack workflows, improving reliability and deployment speed.</li>`
+      ).join('') || '<li>Your resume covers the core JD keywords—focus on adding measurable metrics (% faster, latency, users).</li>';
+    });
+    document.getElementById('copyBulletsBtn').addEventListener('click', () => {
+      const txt = [...document.querySelectorAll('#gapBullets li')].map(li => '• ' + li.textContent).join('\n');
+      navigator.clipboard?.writeText(txt);
+      showToast('Copied bullet tweaks!');
+    });
+
+    // 2. Cover Letter & <1000-Char Note Generator
+    function updateClCount() {
+      const v = document.getElementById('clOutput').value;
+      const words = v.trim() ? v.trim().split(/\s+/).length : 0;
+      document.getElementById('clCharCount').textContent = `${v.length} chars · ${words} words`;
+    }
+    document.getElementById('clOutput').addEventListener('input', updateClCount);
+    document.getElementById('genCoverBtn').addEventListener('click', () => {
+      const co = document.getElementById('clCompany').value.trim() || 'your team';
+      const role = document.getElementById('clRole').value.trim() || 'Software Engineering Intern';
+      const stack = document.getElementById('clStack').value.trim() || 'Python, Java, React, SQL';
+      document.getElementById('clOutput').value = `Dear Hiring Team at ${co},\n\nI am writing to express my strong interest in the ${role} opportunity at ${co}. I am a 7th-semester B.E. Information Science and Engineering student in Bengaluru with hands-on experience building and deploying full-stack and AI applications across ${stack}.\n\nRecently, I built and deployed FinSight AI (a Java Spring Boot platform for transaction risk scoring and fraud detection), AgriGuard AI (an ML-powered plant disease detection app), and Smart Developer Assistant (an automated code-review platform using React, Node.js, Express, and ESLint). I have also earned NPTEL certifications in Cloud Computing, Natural Language Processing, and Computer Networks.\n\nI enjoy writing clean APIs, automating workflows, and shipping reliable software end to end. I would welcome the chance to contribute to ${co}'s engineering goals and learn from your team.\n\nThank you for your time and consideration.\n\nBest regards,\nPraveen P\npraveen829688@gmail.com`;
+      updateClCount();
+    });
+    document.getElementById('genNoteBtn').addEventListener('click', () => {
+      const co = document.getElementById('clCompany').value.trim() || 'your team';
+      const role = document.getElementById('clRole').value.trim() || 'Software Engineering Intern';
+      const stack = document.getElementById('clStack').value.trim() || 'Python, Java, React, SQL';
+      document.getElementById('clOutput').value = `Hi ${co} team, I'm Praveen P (7th-sem B.E. ISE, Bengaluru) applying for ${role}. I build and deploy full-stack & AI apps using ${stack}. Key projects: FinSight AI (Java Spring Boot fraud detection), AgriGuard AI (ML disease detection), and Smart Developer Assistant (React/Node/ESLint code review). NPTEL-certified in Cloud Computing & NLP. Excited to contribute and share my resume/links!`;
+      updateClCount();
+    });
+    document.getElementById('copyClBtn').addEventListener('click', () => {
+      navigator.clipboard?.writeText(document.getElementById('clOutput').value);
+      showToast('Copied draft to clipboard!');
+    });
+
+    // 3. Bulk Actions (reads custom + sample company list from localStorage/default)
+    const SAMPLE_BULK = [
+      { id: 'tcs', name: 'TCS', tier: 'IT Services' }, { id: 'infosys', name: 'Infosys', tier: 'IT Services' },
+      { id: 'wipro', name: 'Wipro', tier: 'IT Services' }, { id: 'google', name: 'Google India', tier: 'Big Tech / FAANG+' },
+      { id: 'microsoft', name: 'Microsoft', tier: 'Big Tech / FAANG+' }, { id: 'amazon', name: 'Amazon', tier: 'Big Tech / FAANG+' },
+      { id: 'razorpay', name: 'Razorpay', tier: 'Fintech & Banking' }, { id: 'juspay', name: 'Juspay', tier: 'Fintech & Banking' },
+      { id: 'zerodha', name: 'Zerodha', tier: 'Fintech & Banking' }, { id: 'vercel', name: 'Vercel', tier: 'Remote-First' },
+      { id: 'databricks', name: 'Databricks', tier: 'AI & Semiconductors' }, { id: 'rapido', name: 'Rapido', tier: 'Indian E-Commerce & SaaS' }
+    ];
+    let bulkSelected = new Set();
+    let statusMap = JSON.parse(localStorage.getItem('jobradar_statuses_v1') || '{}');
+    function renderBulk() {
+      const tier = document.getElementById('bulkTierSelect').value;
+      const items = SAMPLE_BULK.filter(c => tier === 'All' || c.tier === tier);
+      document.getElementById('bulkGrid').innerHTML = items.map(c => `
+        <label class="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 cursor-pointer hover:border-indigo-500">
+          <div class="flex items-center gap-2">
+            <input type="checkbox" class="bulk-cb accent-indigo-600" data-id="${c.id}" ${bulkSelected.has(c.id) ? 'checked' : ''} />
+            <div><p class="text-xs font-bold">${c.name}</p><p class="text-[10px] text-slate-500">${c.tier}</p></div>
+          </div>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 font-semibold">${statusMap[c.id] || 'Not Started'}</span>
+        </label>
+      `).join('');
+      document.querySelectorAll('.bulk-cb').forEach(cb => cb.addEventListener('change', () => {
+        if (cb.checked) bulkSelected.add(cb.dataset.id); else bulkSelected.delete(cb.dataset.id);
+        document.getElementById('bulkSelCount').textContent = `${bulkSelected.size} selected`;
+      }));
+      document.getElementById('bulkSelCount').textContent = `${bulkSelected.size} selected`;
+    }
+    document.getElementById('bulkTierSelect').addEventListener('change', renderBulk);
+    document.getElementById('bulkSelectVisible').addEventListener('click', () => {
+      document.querySelectorAll('.bulk-cb').forEach(cb => bulkSelected.add(cb.dataset.id));
+      renderBulk();
+    });
+    document.getElementById('bulkClearSel').addEventListener('click', () => { bulkSelected.clear(); renderBulk(); });
+    function bulkSet(newStatus) {
+      if (!bulkSelected.size) return showToast('Select at least one company.');
+      bulkSelected.forEach(id => statusMap[id] = newStatus);
+      localStorage.setItem('jobradar_statuses_v1', JSON.stringify(statusMap));
+      renderBulk();
+      showToast(`Updated ${bulkSelected.size} companies to ${newStatus}`);
+    }
+    document.getElementById('bulkMarkSaved').addEventListener('click', () => bulkSet('Saved'));
+    document.getElementById('bulkMarkApplied').addEventListener('click', () => bulkSet('Applied'));
+    document.getElementById('bulkExportCsv').addEventListener('click', () => {
+      const rows = [['ID','Company','Tier','Status']];
+      SAMPLE_BULK.filter(c => bulkSelected.has(c.id)).forEach(c => rows.push([c.id, c.name, c.tier, statusMap[c.id] || 'Not Started']));
+      if (rows.length === 1) return showToast('Select companies to export.');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' }));
+      a.download = 'jobradar-bulk-selected.csv';
+      a.click();
+    });
+    renderBulk();
+
+    // 4. Command Palette (Ctrl + K)
+    const cmdModal = document.getElementById('cmdModal');
+    const cmdInput = document.getElementById('cmdInput');
+    const COMMANDS = [
+      { label: 'Go to JD Gap Analyzer', run: () => switchTab('jd') },
+      { label: 'Go to Cover Letter & Note Generator', run: () => switchTab('cover') },
+      { label: 'Go to Bulk Actions Manager', run: () => switchTab('bulk') },
+      { label: 'Go to Offline OA & Exam Prep Vault', run: () => switchTab('vault') },
+      { label: 'Go to FastAPI & Watcher Blueprint', run: () => switchTab('fullstack') },
+      { label: 'Open Main Directory (index.html)', run: () => location.href = 'index.html' },
+      { label: 'Toggle Dark / Light Mode', run: () => document.documentElement.classList.toggle('dark') },
+      { label: 'Switch Accent: Emerald', run: () => applyAccent('emerald') },
+      { label: 'Switch Accent: Cyan', run: () => applyAccent('cyan') },
+      { label: 'Switch Accent: Rose', run: () => applyAccent('rose') }
+    ];
+    function renderCmd(q = '') {
+      const hits = COMMANDS.filter(c => c.label.toLowerCase().includes(q.toLowerCase()));
+      document.getElementById('cmdList').innerHTML = hits.map((c, i) => `<button data-i="${i}" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">${c.label}</button>`).join('');
+      document.querySelectorAll('#cmdList button').forEach(btn => btn.addEventListener('click', () => {
+        hits[btn.dataset.i].run();
+        cmdModal.classList.add('hidden');
+      }));
+    }
+    const openCmd = () => { cmdModal.classList.remove('hidden'); cmdInput.value = ''; renderCmd(); cmdInput.focus(); };
+    document.getElementById('openCmdBtn').addEventListener('click', openCmd);
+    cmdInput.addEventListener('input', e => renderCmd(e.target.value));
+    cmdModal.addEventListener('click', e => { if (e.target === cmdModal) cmdModal.classList.add('hidden'); });
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); }
+      if (e.key === 'Escape') cmdModal.classList.add('hidden');
+    });
+
+    if (window.lucide) lucide.createIcons();
+  </script>
+  <!-- Shared Login Gate (synced with index.html) -->
+  <div id="copilotAuthGate" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl space-y-5 text-slate-100">
+      <div class="text-center space-y-1.5">
+        <div class="w-11 h-11 mx-auto rounded-2xl flex items-center justify-center text-white shadow-lg" style="background: var(--accent-600)">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <h2 class="text-lg font-bold tracking-tight">JobRadar AI Copilot</h2>
+        <p class="text-xs text-slate-400">Sign in to access JD Gap Analyzer, Cover Letters &amp; OA Vault.</p>
+      </div>
+
+      <form id="copilotLoginForm" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 font-medium mb-1">Email</label>
+          <input id="copilotEmail" type="email" value="praveen829688@gmail.com" required class="w-full px-3 py-2 rounded-lg border border-slate-700 bg-slate-950 text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+        </div>
+        <div>
+          <label class="block text-slate-400 font-medium mb-1">Password</label>
+          <input id="copilotPass" type="password" value="••••••••" required class="w-full px-3 py-2 rounded-lg border border-slate-700 bg-slate-950 text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-lg text-white font-semibold cursor-pointer transition hover:opacity-90" style="background: var(--accent-600)">
+          Sign In
+        </button>
+      </form>
+
+      <div class="relative flex items-center">
+        <div class="flex-grow border-t border-slate-800"></div>
+        <span class="px-2 text-[10px] uppercase text-slate-500">or</span>
+        <div class="flex-grow border-t border-slate-800"></div>
+      </div>
+
+      <button id="copilotDemoLoginBtn" type="button" class="w-full py-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-semibold cursor-pointer transition">
+        Demo Quick Login (Praveen P)
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function initCopilotAuth() {
+      const AUTH_KEY = 'jobradar_auth_user_v1';
+      const gate = document.getElementById('copilotAuthGate');
+      const form = document.getElementById('copilotLoginForm');
+      const demoBtn = document.getElementById('copilotDemoLoginBtn');
+
+      const showGate = () => gate.classList.remove('hidden');
+      const hideGate = () => gate.classList.add('hidden');
+
+      if (!localStorage.getItem(AUTH_KEY)) showGate();
+
+      function completeLogin(email) {
+        localStorage.setItem(AUTH_KEY, JSON.stringify({ email, name: 'Praveen P', loggedInAt: new Date().toISOString() }));
+        hideGate();
+        if (typeof showToast === 'function') showToast('Signed in to Copilot Hub!');
+      }
+
+      form?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        completeLogin(document.getElementById('copilotEmail').value.trim());
+      });
+      demoBtn?.addEventListener('click', () => completeLogin('praveen829688@gmail.com'));
+
+      // Add a small Logout button in the top-right header
+      const themeBtn = document.getElementById('themeToggle');
+      if (themeBtn && !document.getElementById('copilotLogoutBtn')) {
+        const outBtn = document.createElement('button');
+        outBtn.id = 'copilotLogoutBtn';
+        outBtn.className = 'px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:text-rose-500 text-xs font-semibold cursor-pointer';
+        outBtn.textContent = 'Logout';
+        outBtn.addEventListener('click', () => {
+          localStorage.removeItem(AUTH_KEY);
+          showGate();
+        });
+        themeBtn.parentNode.appendChild(outBtn);
+      }
+
+      if (window.lucide) lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
+
